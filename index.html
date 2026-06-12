@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gastos del Hogar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f0; color: #1a2e1c; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: #1a3a1e; padding: 20px 16px 16px; }
+  .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .header-title { font-weight: 800; font-size: 20px; color: #fff; }
+  .header-sub { font-size: 12px; color: #7aaa80; margin-top: 2px; }
+
+  /* MES */
+  .mes-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .mes-btn { background: #2a4a2e; border: none; color: #4ade80; font-size: 22px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+  .mes-label { font-weight: 700; font-size: 15px; color: #fff; }
+
+  /* TARJETAS RESUMEN */
+  .resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+  .res-card { border-radius: 14px; padding: 14px; }
+  .res-card.ingresos { background: #166534; }
+  .res-card.egresos { background: #7f1d1d; }
+  .res-label { font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px; }
+  .res-valor { font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px; }
+  .res-sub { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  .balance-card { background: #1a3a1e; border-radius: 14px; padding: 12px 16px; margin-bottom: 0; display: flex; justify-content: space-between; align-items: center; }
+  .balance-label { font-size: 12px; color: #7aaa80; }
+  .balance-valor { font-size: 20px; font-weight: 800; }
+
+  /* TABS */
+  .tabs { display: flex; background: #f0f4f0; border-radius: 0; }
+  .tab { flex: 1; padding: 12px 0; background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.2s; border-bottom: 3px solid transparent; color: #5a7a5e; }
+  .tab.active { color: #166534; border-bottom: 3px solid #166534; }
+
+  .content { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  /* SECCIONES */
+  .seccion { margin-bottom: 20px; }
+  .sec-titulo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; }
+  .sec-titulo.ingresos { background: #dcfce7; color: #166534; }
+  .sec-titulo.canasta { background: #fef9c3; color: #854d0e; }
+  .sec-titulo.gastos { background: #fee2e2; color: #991b1b; }
+  .sec-titulo.otros { background: #e0e7ff; color: #3730a3; }
+  .sec-total { margin-left: auto; font-size: 13px; }
+
+  /* ITEMS */
+  .item { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .item-left { flex: 1; }
+  .item-detalle { font-weight: 600; font-size: 14px; color: #1a2e1c; }
+  .item-meta { font-size: 11px; color: #7a9a7e; margin-top: 2px; }
+  .item-nota { font-size: 11px; color: #9a9a9a; font-style: italic; margin-top: 1px; }
+  .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .item-monto { font-weight: 700; font-size: 15px; }
+  .item-monto.ingreso { color: #166534; }
+  .item-monto.egreso { color: #991b1b; }
+  .btn-del { background: none; border: none; color: #ccc; cursor: pointer; font-size: 14px; }
+
+  .empty { text-align: center; padding: 30px 20px; color: #aaa; font-size: 13px; }
+
+  /* FORMULARIO */
+  .form-section { display: flex; flex-direction: column; gap: 14px; }
+  .form-label { font-size: 13px; color: #5a7a5e; display: block; margin-bottom: 5px; font-weight: 600; }
+  .form-input { width: 100%; padding: 12px 14px; background: #fff; border: 1.5px solid #d1e7d4; border-radius: 10px; color: #1a2e1c; font-size: 14px; outline: none; }
+  .form-input:focus { border-color: #4ade80; }
+  .form-input.error { border-color: #f87171; }
+  .form-error { font-size: 11px; color: #f87171; margin-top: 3px; }
+
+  .tipo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tipo-btn { padding: 12px 0; border-radius: 12px; border: 2px solid #d1e7d4; background: #fff; cursor: pointer; font-size: 14px; font-weight: 600; color: #5a7a5e; text-align: center; }
+  .tipo-btn.ingreso.active { border-color: #166534; background: #dcfce7; color: #166534; }
+  .tipo-btn.egreso.active { border-color: #991b1b; background: #fee2e2; color: #991b1b; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cat-btn { padding: 12px 10px; border-radius: 12px; border: 2px solid #d1e7d4; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; color: #5a7a5e; text-align: left; display: flex; align-items: center; gap: 8px; }
+  .cat-btn .cicon { font-size: 20px; }
+  .cat-btn.active { border-color: #166534; background: #dcfce7; color: #166534; }
+  .cat-btn.egreso.active { border-color: #991b1b; background: #fee2e2; color: #991b1b; }
+
+  .btn-guardar { padding: 15px 0; background: #166534; color: #fff; border: none; border-radius: 12px; font-weight: 800; font-size: 16px; cursor: pointer; width: 100%; }
+
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 700; }
+  .badge.ingreso { background: #dcfce7; color: #166534; }
+  .badge.canasta { background: #fef9c3; color: #854d0e; }
+  .badge.gastos { background: #fee2e2; color: #991b1b; }
+  .badge.otros { background: #e0e7ff; color: #3730a3; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-title">🏠 Gastos del Hogar</div>
+      <div class="header-sub" id="headerSub">Resumen mensual</div>
+    </div>
+  </div>
+  <div class="mes-row">
+    <button class="mes-btn" onclick="cambiarMes(-1)">‹</button>
+    <div class="mes-label" id="mesLabel"></div>
+    <button class="mes-btn" onclick="cambiarMes(1)">›</button>
+  </div>
+  <div class="resumen">
+    <div class="res-card ingresos">
+      <div class="res-label">💚 Ingresos</div>
+      <div class="res-valor" id="totalIngresos">$0</div>
+      <div class="res-sub" id="subIngresos">0 registros</div>
+    </div>
+    <div class="res-card egresos">
+      <div class="res-label">🔴 Egresos</div>
+      <div class="res-valor" id="totalEgresos">$0</div>
+      <div class="res-sub" id="subEgresos">0 registros</div>
+    </div>
+  </div>
+  <div class="balance-card" style="margin-top:10px">
+    <div class="balance-label">Balance del mes</div>
+    <div class="balance-valor" id="balanceValor">$0</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab0" onclick="switchTab(0)">📋 Movimientos</button>
+  <button class="tab" id="tab1" onclick="switchTab(1)">➕ Registrar</button>
+</div>
+
+<div class="content">
+  <!-- TAB 0 -->
+  <div id="tabContent0">
+    <div id="listaCompleta"></div>
+  </div>
+
+  <!-- TAB 1 -->
+  <div id="tabContent1" style="display:none">
+    <div class="form-section">
+
+      <div>
+        <div class="form-label">¿Es un ingreso o un egreso?</div>
+        <div class="tipo-row">
+          <button class="tipo-btn ingreso active" id="btnIngreso" onclick="setTipo('ingreso')">💚 Ingreso</button>
+          <button class="tipo-btn egreso" id="btnEgreso" onclick="setTipo('egreso')">🔴 Egreso</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-label">Categoría</div>
+        <div class="cat-grid" id="catGrid"></div>
+        <div class="form-error" id="eCat"></div>
+      </div>
+
+      <div>
+        <label class="form-label">Descripción</label>
+        <input class="form-input" id="fDetalle" type="text" placeholder="Ej: Salario junio, Mercado semana 1...">
+        <div class="form-error" id="eDetalle"></div>
+      </div>
+
+      <div>
+        <label class="form-label">Monto ($)</label>
+        <input class="form-input" id="fMonto" type="number" placeholder="Ej: 1500000">
+        <div class="form-error" id="eMonto"></div>
+      </div>
+
+      <div>
+        <label class="form-label">Fecha</label>
+        <input class="form-input" id="fFecha" type="date">
+      </div>
+
+      <div>
+        <label class="form-label">Nota (opcional)</label>
+        <input class="form-input" id="fNota" type="text" placeholder="Ej: Quincena, pago extra...">
+      </div>
+
+      <button class="btn-guardar" onclick="guardar()">Guardar registro</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATS = {
+    ingreso: [
+      { id: 'salario', label: 'Salario', icon: '💼' },
+      { id: 'negocio', label: 'Negocio', icon: '💰' },
+      { id: 'extra', label: 'Ingreso extra', icon: '🎁' },
+      { id: 'otro_i', label: 'Otro ingreso', icon: '📥' },
+    ],
+    egreso: [
+      { id: 'mercado', label: 'Mercado / Canasta', icon: '🛒' },
+      { id: 'servicios', label: 'Servicios / Facturas', icon: '💡' },
+      { id: 'transporte', label: 'Transporte', icon: '🚌' },
+      { id: 'arriendo', label: 'Arriendo', icon: '🏠' },
+      { id: 'salud', label: 'Salud', icon: '💊' },
+      { id: 'educacion', label: 'Educación', icon: '📚' },
+      { id: 'diario', label: 'Gastos diarios', icon: '☕' },
+      { id: 'otro_e', label: 'Otro gasto', icon: '📌' },
+    ]
+  };
+
+  const SECCION = {
+    salario: 'ingresos', negocio: 'ingresos', extra: 'ingresos', otro_i: 'ingresos',
+    mercado: 'canasta', servicios: 'canasta',
+    transporte: 'gastos', arriendo: 'gastos', salud: 'gastos', educacion: 'gastos', diario: 'gastos', otro_e: 'otros'
+  };
+
+  const SEC_NOMBRES = { ingresos: '💚 Ingresos', canasta: '🛒 Canasta familiar', gastos: '🔴 Gastos del hogar', otros: '📌 Otros gastos' };
+
+  let datos = JSON.parse(localStorage.getItem('hogar_gastos') || '[]');
+  let tipoActual = 'ingreso';
+  let catActual = '';
+  let mesActual = new Date().getMonth();
+  let anioActual = new Date().getFullYear();
+  const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const fmt = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n || 0);
+  const today = () => new Date().toISOString().split('T')[0];
+
+  document.getElementById('fFecha').value = today();
+
+  function save() { localStorage.setItem('hogar_gastos', JSON.stringify(datos)); }
+
+  function switchTab(i) {
+    document.getElementById('tabContent0').style.display = i === 0 ? 'block' : 'none';
+    document.getElementById('tabContent1').style.display = i === 1 ? 'block' : 'none';
+    document.getElementById('tab0').className = 'tab' + (i === 0 ? ' active' : '');
+    document.getElementById('tab1').className = 'tab' + (i === 1 ? ' active' : '');
+    if (i === 0) renderLista();
+  }
+
+  function setTipo(t) {
+    tipoActual = t;
+    catActual = '';
+    document.getElementById('btnIngreso').className = 'tipo-btn ingreso' + (t === 'ingreso' ? ' active' : '');
+    document.getElementById('btnEgreso').className = 'tipo-btn egreso' + (t === 'egreso' ? ' active' : '');
+    renderCats();
+  }
+
+  function renderCats() {
+    document.getElementById('catGrid').innerHTML = CATS[tipoActual].map(c =>
+      `<button class="cat-btn ${tipoActual === 'egreso' ? (catActual === c.id ? 'egreso active' : '') : (catActual === c.id ? 'active' : '')}" onclick="setCat('${c.id}')">
+        <span class="cicon">${c.icon}</span>${c.label}
+      </button>`
+    ).join('');
+  }
+
+  function setCat(id) { catActual = id; renderCats(); }
+
+  function guardar() {
+    const detalle = document.getElementById('fDetalle').value.trim();
+    const monto = Number(document.getElementById('fMonto').value);
+    const fecha = document.getElementById('fFecha').value;
+    const nota = document.getElementById('fNota').value.trim();
+    let ok = true;
+    if (!catActual) { document.getElementById('eCat').textContent = 'Selecciona una categoría'; ok = false; } else document.getElementById('eCat').textContent = '';
+    if (!detalle) { document.getElementById('eDetalle').textContent = 'Escribe una descripción'; ok = false; } else document.getElementById('eDetalle').textContent = '';
+    if (!monto || monto <= 0) { document.getElementById('eMonto').textContent = 'Monto inválido'; ok = false; } else document.getElementById('eMonto').textContent = '';
+    if (!ok) return;
+    datos.unshift({ id: Date.now(), tipo: tipoActual, cat: catActual, detalle, monto, fecha, nota });
+    save();
+    document.getElementById('fDetalle').value = '';
+    document.getElementById('fMonto').value = '';
+    document.getElementById('fFecha').value = today();
+    document.getElementById('fNota').value = '';
+    catActual = '';
+    renderCats();
+    switchTab(0);
+  }
+
+  function eliminar(id) {
+    if (!confirm('¿Eliminar este registro?')) return;
+    datos = datos.filter(d => d.id !== id);
+    save();
+    renderLista();
+  }
+
+  function cambiarMes(d) {
+    mesActual += d;
+    if (mesActual > 11) { mesActual = 0; anioActual++; }
+    if (mesActual < 0) { mesActual = 11; anioActual--; }
+    renderLista();
+  }
+
+  function getCatInfo(id) {
+    return [...CATS.ingreso, ...CATS.egreso].find(c => c.id === id) || { label: id, icon: '📌' };
+  }
+
+  function renderLista() {
+    document.getElementById('mesLabel').textContent = MESES[mesActual] + ' ' + anioActual;
+
+    const mes = datos.filter(d => {
+      const dt = new Date(d.fecha + 'T00:00:00');
+      return dt.getMonth() === mesActual && dt.getFullYear() === anioActual;
+    });
+
+    const ingresos = mes.filter(d => d.tipo === 'ingreso').reduce((a, d) => a + d.monto, 0);
+    const egresos = mes.filter(d => d.tipo === 'egreso').reduce((a, d) => a + d.monto, 0);
+    const balance = ingresos - egresos;
+
+    document.getElementById('totalIngresos').textContent = fmt(ingresos);
+    document.getElementById('totalEgresos').textContent = fmt(egresos);
+    document.getElementById('subIngresos').textContent = mes.filter(d => d.tipo === 'ingreso').length + ' registros';
+    document.getElementById('subEgresos').textContent = mes.filter(d => d.tipo === 'egreso').length + ' registros';
+    document.getElementById('balanceValor').textContent = fmt(balance);
+    document.getElementById('balanceValor').style.color = balance >= 0 ? '#4ade80' : '#f87171';
+    document.getElementById('headerSub').textContent = mes.length + ' movimiento' + (mes.length !== 1 ? 's' : '') + ' en ' + MESES[mesActual];
+
+    const secciones = ['ingresos', 'canasta', 'gastos', 'otros'];
+    let html = '';
+
+    if (mes.length === 0) {
+      html = '<div class="empty">Sin registros este mes.<br>Toca "Registrar" para empezar.</div>';
+    } else {
+      secciones.forEach(sec => {
+        const items = mes.filter(d => SECCION[d.cat] === sec);
+        if (items.length === 0) return;
+        const total = items.reduce((a, d) => a + d.monto, 0);
+        html += `<div class="seccion">
+          <div class="sec-titulo ${sec}">${SEC_NOMBRES[sec]}<span class="sec-total">${fmt(total)}</span></div>
+          ${items.map(d => {
+            const c = getCatInfo(d.cat);
+            return `<div class="item">
+              <div class="item-left">
+                <div class="item-detalle">${c.icon} ${d.detalle}</div>
+                <div class="item-meta">${d.fecha}</div>
+                ${d.nota ? `<div class="item-nota">${d.nota}</div>` : ''}
+              </div>
+              <div class="item-right">
+                <div class="item-monto ${d.tipo}">${d.tipo === 'ingreso' ? '+' : '-'}${fmt(d.monto)}</div>
+                <button class="btn-del" onclick="eliminar(${d.id})">🗑️</button>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+      });
+    }
+
+    document.getElementById('listaCompleta').innerHTML = html;
+  }
+
+  renderCats();
+  renderLista();
+</script>
+</body>
+        </html>
+        
